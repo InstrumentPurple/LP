@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.10.1alpha
+# Version 0.11alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -148,6 +148,8 @@ class Vec:
         if self.dimen == rhs.dimen:
             for i in range(0,self.dimen):
                 tmp.vals[i] = self.vals[i] + rhs.vals[i]
+        else:
+            tmp.undef = True
         return tmp
 
     def scale(self, scalar: float) -> "Vec":
@@ -158,6 +160,8 @@ class Vec:
 
     def eq(self, rhs: "Vec") -> bool:
         evalu = True
+        if self.dimen != rhs.dimen:
+            return False
 
         for (l,r) in zip(self.vals,rhs.vals):
             if withinError(l,r,DEFAULT_ERROR_MARGIN) != r:
@@ -176,6 +180,11 @@ class Matrix:
         self.rows=r
         self.cols=c
         self.undef=isUndefined
+
+        if r <0 or c < 0:
+            self.undef = True
+            return
+
         for i in range(0,c):
             row.append(0.0)
 
@@ -382,7 +391,7 @@ class Matrix:
     def niceRowReduce(self) -> "Matrix":
         dest = copy.deepcopy(self)
         dest = dest.rowReduce()
-        return dest.closeInts()
+        return dest.closeInts().swiftKarate()
 
     def findx(self) -> Vec:
         got = self.rowReduce()
@@ -396,11 +405,13 @@ class Matrix:
     def rank(self) -> int:
         workingMat = self.rowReduce()
         count = 0
-        for i in range(0,min([workingMat.rows, workingMat.cols])):
-            if withinError(workingMat.values[i][i],1.0,DEFAULT_ERROR_MARGIN) == 1.0:
-                count += 1
-            else:
-                break
+        for i in range(0,workingMat.rows):
+            for j in range(0,workingMat.cols):
+                if withinError(workingMat.values[i][j],1.0,DEFAULT_ERROR_MARGIN) == 1.0:
+                    count += 1
+                    continue
+                elif not (withinError(workingMat.values[i][j],0,DEFAULT_ERROR_MARGIN) == 0):
+                    break
         return count
 
     def scale(self, scalar: float) -> "Matrix":
@@ -427,7 +438,8 @@ class Matrix:
     def add(self, rhs: "Matrix") -> "Matrix":
         dest = Matrix(rhs.rows, rhs.cols)
         if rhs.cols != self.cols or rhs.rows != self.rows:
-            return rhs
+            dest.undef = True
+            return dest
 
         i,j=0,0
         while i < self.cols:
@@ -540,6 +552,10 @@ class Matrix:
 
         return result
 
+    def resetDimensions(self):
+        self.rows = len(self.values)
+        self.cols = len(self.values[0])
+
 def pointBetween(a: Vec, b: Vec, lamb: float) -> Vec:
     dest=Vec(a.dimen)
     if lamb >= 0.0 and lamb <= 1.0:
@@ -633,18 +649,9 @@ class LinearProgram:
         self.rest = equalities
         self.addedSlack = True
 
+    #initial tableau generation is under construction
     def generateTopLeftOfTableau(self) -> Matrix:
-        if not self.addedSlack:
-            self.addSlackVars()
-        # turn into a tablue represented by a Matrix object
-        mat=Matrix(len(self.rest),len(self.rest[0].lhs.as_coefficients_dict()))
-
-        for j,restriction in zip(range(0, len(self.rest)),self.rest):
-            restCoef = restriction.lhs.as_coefficients_dict()
-            for i,c in zip(range(0, len(restCoef)),restCoef):
-                mat.values[j][i] = restCoef[c]
-
-        return mat
+        return Matrix(0,0)
 
     def generateRightOfTableau(self) -> Matrix:
         m=Matrix(len(self.rest),1)
@@ -659,10 +666,18 @@ class LinearProgram:
         for n in objd:
             mat.values[0][cur] = objd[n]
             cur += 1
+        for i in range(cur,len(self.slacks) + cur - 1):
+            mat.values[0].append(0)
+        mat.resetDimensions()
+
         return mat
 
     def generateTableau(self) -> Tableau:
         return Tableau(self.generateTopLeftOfTableau(), self.generateRightOfTableau(), self.generateObj())
+
+    def simplexMin(self) -> Vec:
+        pass
+
 
 
 # sets all free variables to zero when len(points) > rows
@@ -825,10 +840,11 @@ if __name__=="__main__":
     print(lp.feasible(b.sympyValueOfX()))
     print("maximum tested solution")
     print(lp.maxSolution([a.sympyValueOfX(),b.sympyValueOfX()]))
-    lp.addSlackVars()
+    #lp.addSlackVars()
     tab = lp.generateTableau()
     tab.topLeft.print()
     tab.rightHandSide.print()
+    tab.obj.print()
 
     u=Vec(2)
     u.vals=[1,2]
@@ -973,3 +989,14 @@ if __name__=="__main__":
 
     beau = T.findMatrix()
     beau.closeInts().print()
+
+    gv = Vec(3)
+    hv = Vec(2)
+    if not(gv.add(hv).undef):
+        print("undef should have been on and isn't")
+    else:
+        print("success")
+
+    E = Matrix(3,3)
+    E.values=[[1,0,0],[0,0,0],[0,0,1]]
+    print(E.rank())
