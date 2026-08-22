@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.11alpha
+# Version 0.12alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -403,7 +403,7 @@ class Matrix:
         return got.toColVecAt(got.cols-1)
 
     def rank(self) -> int:
-        workingMat = self.rowReduce()
+        workingMat = self.niceRowReduce()
         count = 0
         for i in range(0,workingMat.rows):
             for j in range(0,workingMat.cols):
@@ -473,7 +473,7 @@ class Matrix:
             i += 1
             j += 1
 
-        done = dest.rowReduce()
+        done = dest.niceRowReduce()
         dest2 = Matrix(self.rows, self.cols)
 
         i = self.cols
@@ -494,11 +494,17 @@ class Matrix:
         for i in range(0,self.rows):
             for j in range(0,self.cols):
                 intg = int(self.values[i][j])
-                delta = abs(self.values[i][j] - float(intg))
-                if delta < DEFAULT_ERROR_MARGIN:
-                    dest.values[i][j] = float(intg)
+
+                dec = self.values[i][j] - float(intg)
+
+                if (1.0 - dec) < DEFAULT_ERROR_MARGIN:
+                    dest.values[i][j] = float(intg + 1)
                 else:
-                    dest.values[i][j] = self.values[i][j]
+                    delta = abs(self.values[i][j] - float(intg))
+                    if delta < DEFAULT_ERROR_MARGIN:
+                        dest.values[i][j] = float(intg)
+                    else:
+                        dest.values[i][j] = self.values[i][j]
 
         return dest
 
@@ -516,8 +522,8 @@ class Matrix:
 
     def trace(self) -> float:
         total = 0.0
-        for val in range(0,min(self.rows, self.cols)):
-            total += self.values[val][val]
+        for pivot in range(0,min(self.rows, self.cols)):
+            total += self.values[pivot][pivot]
         return total
 
     def detPrep(self, col: int) -> "Matrix":
@@ -555,6 +561,11 @@ class Matrix:
     def resetDimensions(self):
         self.rows = len(self.values)
         self.cols = len(self.values[0])
+
+    def rowEq(self, rhs: "Matrix") -> bool:
+        me = self.niceRowReduce()
+        rhs = rhs.niceRowReduce()
+        return me.eq(rhs)
 
 def pointBetween(a: Vec, b: Vec, lamb: float) -> Vec:
     dest=Vec(a.dimen)
@@ -990,6 +1001,8 @@ if __name__=="__main__":
     beau = T.findMatrix()
     beau.closeInts().print()
 
+    print()
+
     gv = Vec(3)
     hv = Vec(2)
     if not(gv.add(hv).undef):
@@ -998,5 +1011,18 @@ if __name__=="__main__":
         print("success")
 
     E = Matrix(3,3)
-    E.values=[[1,0,0],[0,0,0],[0,0,1]]
+    E.values=[[1,0,0],[0,0,1],[0,0,0]]
     print(E.rank())
+
+    print("should see True")
+
+    G = Matrix(2,3)
+    G.values=[[2,2,2],[4,5,1]]
+    H = Matrix(2,3)
+    H.values=[[1,1,1],[4,5,1]]
+    print(G.rowEq(H))
+
+    print("should see False")
+    N = Matrix(2,2)
+    N.values=[[1,2,1],[4,5,1]]
+    print(G.rowEq(N))
