@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.12alpha
+# Version 0.13alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -567,6 +567,27 @@ class Matrix:
         rhs = rhs.niceRowReduce()
         return me.eq(rhs)
 
+    def singleEq(self, r: int, c: int, eqThis: float) -> bool:
+        return withinError(self.values[r][c], eqThis, DEFAULT_ERROR_MARGIN) == eqThis
+
+    def isConsistent(self) -> bool:
+        counter=0
+        toCheck = self.niceRowReduce()
+
+        for r in range(0,toCheck.rows):
+            counter=0
+            for c in range(0,toCheck.cols):
+                if not toCheck.singleEq(r,c,0.0):
+                    counter += 1
+
+            if counter == 1:
+                return False
+
+        return True
+
+
+
+
 def pointBetween(a: Vec, b: Vec, lamb: float) -> Vec:
     dest=Vec(a.dimen)
     if lamb >= 0.0 and lamb <= 1.0:
@@ -1013,6 +1034,7 @@ if __name__=="__main__":
     E = Matrix(3,3)
     E.values=[[1,0,0],[0,0,1],[0,0,0]]
     print(E.rank())
+    print()
 
     print("should see True")
 
@@ -1023,6 +1045,12 @@ if __name__=="__main__":
     print(G.rowEq(H))
 
     print("should see False")
-    N = Matrix(2,2)
+    N = Matrix(2,3)
     N.values=[[1,2,1],[4,5,1]]
     print(G.rowEq(N))
+
+    print()
+    print("should see False")
+    print(E.isConsistent())
+    print("should see True")
+    print(N.isConsistent())
