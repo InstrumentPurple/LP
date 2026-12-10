@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.13alpha
+# Version 0.14alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -196,6 +196,10 @@ class Matrix:
                 for i in range(0,c):
                     self.values[i][i] = 1.0
 
+    def plop(self, rowNum: int, colNum: int, toAbsorb: "Matrix"):
+        for i in range(0, toAbsorb.rows):
+            for j in range(0, toAbsorb.cols):
+                self.values[rowNum + i][colNum + j] = toAbsorb.values[i][j]
 
     def transpose(self) -> "Matrix":
         done = Matrix(self.rows,self.cols)
@@ -585,8 +589,26 @@ class Matrix:
 
         return True
 
+    def det2(self) -> float:
+        pivR=0
+        pivC=0
+        if self.cols==2 and self.rows==2:
+            return self.det()
+        
+        if withinError(self.values[pivR][pivC],0.0, DEFAULT_ERROR_MARGIN)==0.0:
+            return self.det()
+        
+        #Chio's method
 
-
+        piv = self.values[pivR][pivC]
+        factor = 1.0/(piv**(float(self.rows)-2.0))
+        workMat = Matrix(2,2)
+        workDets = Matrix(self.rows-1,self.cols-1)
+        for r in range(0,workDets.rows):
+            for c in range(0,workDets.cols):
+                workMat.values = [[piv,self.values[0][c+1]],[self.values[r+1][0], self.values[r+1][c+1]]]
+                workDets.values[r][c] = workMat.det()
+        return factor * workDets.det2()
 
 def pointBetween(a: Vec, b: Vec, lamb: float) -> Vec:
     dest=Vec(a.dimen)
@@ -681,15 +703,7 @@ class LinearProgram:
         self.rest = equalities
         self.addedSlack = True
 
-    #initial tableau generation is under construction
-    def generateTopLeftOfTableau(self) -> Matrix:
-        return Matrix(0,0)
-
-    def generateRightOfTableau(self) -> Matrix:
-        m=Matrix(len(self.rest),1)
-        for i,indRest in zip(range(0,len(self.rest)),self.rest):
-            m.values[i][0] = indRest.rhs
-        return m
+    
 
     def generateObj(self) -> Matrix:
         mat=Matrix(1,len(self.obj.as_coefficients_dict()))
@@ -859,24 +873,9 @@ if __name__=="__main__":
     k = (5.9*x0 + 2.2*x1 <= 260)
     k2 = (7.8*x0 + 3.1*x1 <= 100)
 
-    lp = LinearProgram(y,[k,k2])
 
-    # a and b are possible solutions to the objective function
-    a = Vec(2)
-    a.vals=[1.0,2.0]
-
-    b=Vec(2)
-    b.vals=[3.0,8.0]
-    print()
-    print(lp.feasible(a.sympyValueOfX()))
-    print(lp.feasible(b.sympyValueOfX()))
-    print("maximum tested solution")
-    print(lp.maxSolution([a.sympyValueOfX(),b.sympyValueOfX()]))
-    #lp.addSlackVars()
-    tab = lp.generateTableau()
-    tab.topLeft.print()
-    tab.rightHandSide.print()
-    tab.obj.print()
+   
+   
 
     u=Vec(2)
     u.vals=[1,2]
@@ -996,16 +995,25 @@ if __name__=="__main__":
     L = Matrix(3,3)
     L.values=[[1,5,0],[2,4,-1],[0, -2, 0]]
     L.print()
+    print("cofactor exapansion")
     print(L.det())
+    print("Chio expansion")
+    print(L.det2())
 
     L2 = Matrix(4,4)
     L2.values=[[5,-7,2,2],[0,3,0,-4],[-5,-8,0,3],[0,5,0,-6]]
     L2.print()
+    L2.print()
+    print("cofactor exapansion")
     print(L2.det())
-
+    print("Chio expansion")
+    print(L2.det2())
     L3 = Matrix(2,2)
     L3.print()
+    print("cofactor exapansion")
     print(L3.det())
+    print("chio expansion")
+    print(L3.det2())
 
     # Lay 4th ed, 1.9 problem 17
     print()
@@ -1054,3 +1062,11 @@ if __name__=="__main__":
     print(E.isConsistent())
     print("should see True")
     print(N.isConsistent())
+
+    M = Matrix(1,1)
+    N.print()
+    N.plop(1,1,M)
+    N.print()
+
+
+
