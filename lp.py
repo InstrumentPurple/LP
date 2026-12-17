@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.14alpha
+# Version 0.15alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -52,7 +52,6 @@ class Vec:
             self.vals.append(0.0)
 
     def print(self):
-        print()
         if self.undef:
             print("undefined")
         for val in self.vals:
@@ -172,6 +171,26 @@ class Vec:
 
     def resetDimension(self):
         self.dimen = len(self.vals)
+
+class LocatedVec:
+    def __init__(self, dim: int):
+        self.A = Vec(dim)
+        self.B = Vec(dim)
+    def set(self, A: list[float], B: list[float]):
+        self.A.vals=A
+        self.B.vals=B
+    def fromOrigin(self) -> Vec:
+        return self.B.subt(self.A)
+    def isParallel(self, rhs: "LocatedVec") -> bool:
+        okay = convertRowVecsToMatrix(self.fromOrigin(), rhs.fromOrigin()).niceRowReduce()
+
+        return okay.rank() == 1
+    def isPerpen(self, rhs: "LocatedVec") -> bool:
+        return self.fromOrigin().isPerpen(rhs.fromOrigin())
+    def eq(self, rhs: "LocatedVec") -> bool:
+        return self.B.subt(self.A).eq(rhs.B.subt(rhs.A))
+
+
 
 class Matrix:
     def __init__(self, r: int, c: int, defaultInit: bool=True, isUndefined: bool=False):
@@ -398,7 +417,7 @@ class Matrix:
         return dest.closeInts().swiftKarate()
 
     def findx(self) -> Vec:
-        got = self.rowReduce()
+        got = self.niceRowReduce()
         #if got.rows+1 != got.cols:
         #    ve=Vec(got.rows) # if you don't check undef you might have an invalid array access if set to 0
         #    ve.undef=True
@@ -595,7 +614,7 @@ class Matrix:
         if self.cols==2 and self.rows==2:
             return self.det()
         
-        if withinError(self.values[pivR][pivC],0.0, DEFAULT_ERROR_MARGIN)==0.0:
+        if self.singleEq(pivR,pivC,0.0):
             return self.det()
         
         #Chio's method
@@ -608,6 +627,7 @@ class Matrix:
             for c in range(0,workDets.cols):
                 workMat.values = [[piv,self.values[0][c+1]],[self.values[r+1][0], self.values[r+1][c+1]]]
                 workDets.values[r][c] = workMat.det()
+        
         return factor * workDets.det2()
 
 def pointBetween(a: Vec, b: Vec, lamb: float) -> Vec:
@@ -928,7 +948,7 @@ if __name__=="__main__":
     print()
     print()
     print("should see identity again since U is invertible")
-    U.niceRowReduce().print() #
+    U.niceRowReduce().print()
 
     print()
 
@@ -995,7 +1015,7 @@ if __name__=="__main__":
     L = Matrix(3,3)
     L.values=[[1,5,0],[2,4,-1],[0, -2, 0]]
     L.print()
-    print("cofactor exapansion")
+    print("cofactor expansion")
     print(L.det())
     print("Chio expansion")
     print(L.det2())
@@ -1004,13 +1024,13 @@ if __name__=="__main__":
     L2.values=[[5,-7,2,2],[0,3,0,-4],[-5,-8,0,3],[0,5,0,-6]]
     L2.print()
     L2.print()
-    print("cofactor exapansion")
+    print("cofactor expansion")
     print(L2.det())
     print("Chio expansion")
     print(L2.det2())
     L3 = Matrix(2,2)
     L3.print()
-    print("cofactor exapansion")
+    print("cofactor expansion")
     print(L3.det())
     print("chio expansion")
     print(L3.det2())
@@ -1068,5 +1088,15 @@ if __name__=="__main__":
     N.plop(1,1,M)
     N.print()
 
-
-
+    lvA = LocatedVec(3)
+    lvA.set([80.0,90.0,1.0],[2.0,3.0,4.0])
+    lvB = LocatedVec(3)
+    lvB.set([80.0,90.0,3.0],[2.0,3.0,6.0])
+    print("")
+    lvA.fromOrigin().print()
+    print("Should see True")
+    print(lvA.isParallel(lvB))
+    print("Should see False")
+    print(lvA.isPerpen(lvB))
+    print("should see True")
+    print(lvA.eq(lvB))
