@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.16alpha
+# Version 0.17alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -432,7 +432,7 @@ class Matrix:
             for j in range(0,workingMat.cols):
                 if withinError(workingMat.values[i][j],1.0,DEFAULT_ERROR_MARGIN) == 1.0:
                     count += 1
-                    continue
+                    break
         return count
 
     def scale(self, scalar: float) -> "Matrix":
