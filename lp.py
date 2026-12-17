@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.15alpha
+# Version 0.16alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -221,7 +221,7 @@ class Matrix:
                 self.values[rowNum + i][colNum + j] = toAbsorb.values[i][j]
 
     def transpose(self) -> "Matrix":
-        done = Matrix(self.rows,self.cols)
+        done = Matrix(self.cols,self.rows)
         for r in range(0,self.rows):
             tmp=self.toRowVecAt(r)
             done.setPlaceVecCol(r,tmp)
@@ -433,8 +433,6 @@ class Matrix:
                 if withinError(workingMat.values[i][j],1.0,DEFAULT_ERROR_MARGIN) == 1.0:
                     count += 1
                     continue
-                elif not (withinError(workingMat.values[i][j],0,DEFAULT_ERROR_MARGIN) == 0):
-                    break
         return count
 
     def scale(self, scalar: float) -> "Matrix":
