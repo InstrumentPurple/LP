@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.18alpha
+# Version 0.19alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -179,6 +179,10 @@ class Vec:
 
     def projOnto(self, ontoV: "Vec") -> "Vec":
         return ontoV.scale(self.getComponent(ontoV))
+
+    def cosBetween(self, other: "Vec") -> float:
+        return self.dotp(other)/(self.length() * other.length())
+
 
 class LocatedVec:
     def __init__(self, dim: int):
@@ -1110,4 +1114,14 @@ if __name__=="__main__":
     B3.vals=[-1.0,1.0,1.0]
     print()
     A3.projOnto(B3).print()
+
+    #problem 5
+
+    print()
+    # subscript (a)
+    A=Vec(2)
+    B=Vec(2)
+    A.vals = [1.0,-2.0]
+    B.vals = [5.0,3.0]
+    print(A.cosBetween(B))
 
