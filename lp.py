@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.17alpha
+# Version 0.18alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -30,6 +30,7 @@
 DEFAULT_ERROR_MARGIN=0.00000000001
 
 from math import sqrt
+from math import trunc
 import sympy
 from sympy import S
 import re
@@ -39,7 +40,7 @@ import copy
 
 def withinError(subj: float, perfect:float, delta:float) -> float:
     dist = abs(subj - perfect)
-    if dist >= 0.0 and dist <= delta:
+    if dist <= delta:
         return perfect
     return subj
 
@@ -121,6 +122,7 @@ class Vec:
     def toRowMatrix(self) -> "Matrix":
         m=Matrix(1,len(self.vals),0)
         m.values[0]=self.vals[0:]
+        m.resetDimensions()
         return m
 
     def toColMatrix(self) -> "Matrix":
@@ -171,6 +173,12 @@ class Vec:
 
     def resetDimension(self):
         self.dimen = len(self.vals)
+
+    def getComponent(self, ontoV: "Vec") -> float:
+        return self.dotp(ontoV)/ontoV.dotp(ontoV)
+
+    def projOnto(self, ontoV: "Vec") -> "Vec":
+        return ontoV.scale(self.getComponent(ontoV))
 
 class LocatedVec:
     def __init__(self, dim: int):
@@ -275,7 +283,7 @@ class Matrix:
 
     def placeVecCol(self,ident: int, col: Vec) -> "Matrix":
         newmat = copy.deepcopy(self)
-        for r in range(0, newmat.rows): #changed to -1
+        for r in range(0, newmat.rows):
             #print("r",r)
             newmat.values[r][ident] = col.vals[r]
         return newmat
@@ -508,14 +516,12 @@ class Matrix:
 
         return dest2
 
-    # shave ints
     def closeInts(self) -> "Matrix":
         dest=Matrix(self.rows,self.cols)
 
         for i in range(0,self.rows):
             for j in range(0,self.cols):
                 intg = int(self.values[i][j])
-
                 dec = self.values[i][j] - float(intg)
 
                 if (1.0 - dec) < DEFAULT_ERROR_MARGIN:
@@ -627,6 +633,7 @@ class Matrix:
                 workDets.values[r][c] = workMat.det()
         
         return factor * workDets.det2()
+
 
 def pointBetween(a: Vec, b: Vec, lamb: float) -> Vec:
     dest=Vec(a.dimen)
@@ -891,10 +898,6 @@ if __name__=="__main__":
     k = (5.9*x0 + 2.2*x1 <= 260)
     k2 = (7.8*x0 + 3.1*x1 <= 100)
 
-
-   
-   
-
     u=Vec(2)
     u.vals=[1,2]
     v=Vec(2)
@@ -938,7 +941,7 @@ if __name__=="__main__":
     print()
     print("shave methods test")
     U=Matrix(2,2)
-    U.values=[[1.2,41.000000000001],[-500.0000000000034,5]]
+    U.values=[[1.2,-41.999999999999999999],[-500.0000000000034,5]]
     U.closeInts().print()
     print()
     print(U.swiftKarate().values)
@@ -1098,3 +1101,13 @@ if __name__=="__main__":
     print(lvA.isPerpen(lvB))
     print("should see True")
     print(lvA.eq(lvB))
+
+    # Problems from "Calculus of Several Variables" by Serge Lang
+    # Page 31 problem 3 subscript (c)
+    A3 = Vec(3)
+    B3 = Vec(3)
+    A3.vals=[2.0,-1.0,5.0]
+    B3.vals=[-1.0,1.0,1.0]
+    print()
+    A3.projOnto(B3).print()
+
