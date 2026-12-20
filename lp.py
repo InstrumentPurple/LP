@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.20alpha
+# Version 0.22alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -641,6 +641,26 @@ class Matrix:
         return factor * workDets.det2()
 
 
+    def giveFreeVars(self, freeVars: list[float]) -> Vec:
+        rnk = self.rank()
+        reduced = self.niceRowReduce()
+        #do the nullspace
+        total = Vec(self.rows)
+        for (col,v) in zip(range(rnk,rnk+len(freeVars)),freeVars):
+                calced = reduced.toColVecAt(col).scale(v)
+                total = total.add(calced)
+
+        me = Matrix(self.rows,rnk+1)
+
+        #copy non-free coeffs
+        for col in range(0,rnk):
+            me.setPlaceVecCol(col,reduced.toColVecAt(col))
+
+        me.setPlaceVecCol(rnk,total.scale(-1.0))
+        return me.findx()
+
+
+
 def pointBetween(a: Vec, b: Vec, lamb: float) -> Vec:
     dest=Vec(a.dimen)
     if lamb >= 0.0 and lamb <= 1.0:
@@ -831,72 +851,6 @@ def convertMatrixToColVecs(source: Matrix) -> list[Vec]:
     return dest
 
 
-class LazyMatrix:
-    def __init__(self, rows: int, cols: int):
-        self.cols=cols
-        self.rows = rows
-        self.recent = Matrix(0,0)
-        self.complete = False
-        self.values = []
-        self.cache: dict[str,Matrix]= {}
-        self.singlesCache: dict[str,float] = {}
-
-
-    def safeSet(self, r:int, c:int, val:float):
-        self.cache = {}
-        self.singlesCache = {}
-        self.values[r][c] = val
-
-    def setMul(self, rhs: Matrix):
-        self.cache= {}
-        self.singlesCache = {}
-        self.recent = rhs
-        return
-
-    def stringMonkey(self, r1, r2, c1, c2):
-        return str(r1) + "," +str(r2) + "x" + str(c1) + "," + str(c2)
-
-    def singleMonkey(self, r1, r2):
-        return str(r1) + "," +str(r2)
-
-    def getMulRect(self, a1:int, a2:int,c1:int, c2:int) -> Matrix:
-        if c2 <= a2 or c1 <= a1:
-            M = Matrix(0,0)
-            M.undef = True
-            return M
-        sm = self.stringMonkey(a1,a2,c1,c2)
-        if sm in self.cache:
-            return copy.deepcopy(self.cache[sm])
-        
-        dest = Matrix(c1 - a1, c2 - a2)
-        t = 0
-        k = 0
-        for i in range(a1,c1):
-            for j in range(a2, c2):
-                dest.values[t][k] = self.getMulVal(i,j)
-                if k + 1 < dest.cols:
-                    k += 1
-            k=0
-            if t+1 < dest.rows:
-                t += 1
-
-        self.cache[self.stringMonkey(a1,a2,c1,c2)] = copy.deepcopy(dest)
-        return dest
-
-    def getMulVal(self, r:int, c:int) -> float:
-        curTotal = 0.0
-        sm = self.singleMonkey(r,c)
-        if sm in self.singlesCache:
-            return self.singlesCache[sm]
-
-
-        for lhsc in range(0, self.cols):
-            curTotal += self.values[r][lhsc] * self.recent.values[lhsc][c]
-
-        self.singlesCache[sm] = curTotal
-
-        return curTotal
-
 
 
 if __name__=="__main__":
@@ -910,28 +864,9 @@ if __name__=="__main__":
     I.mul(P).print()
     print()
     print()
-    LZ_ = LazyMatrix(2,2)
-    LZ_.values=[[100.0,30.0],[50.0,25.0]]
-    LZ_.setMul(I)
+  
 
-    LZ_.getMulVal(0,0)
-    LZ_.getMulVal(1,0)
-    LZ_.getMulVal(0,1)
-    LZ_.getMulVal(1,1)
 
-    gotfromLZ = LZ_.getMulRect(0,0,2,2) # exclusive bounds from zero
-    print("getMulRect")
-    gotfromLZ.print()
-    print()
-    print("normal")
-    lm = Matrix(2,2)
-    lm.values = [[100.0,30.0],[50.0,25.0]]
-    lm.mul(I).print()
-
-    gotfromLZ = LZ_.getMulRect(0,0,2,2) #cache test
-
-    print()
-    print()
     g=Matrix(2,2)
     g.values = [[1.5,1.3],[1.6, 0.4]]
     print()
@@ -1218,3 +1153,13 @@ if __name__=="__main__":
     print(A.cosBetween(B))
 
 
+    testM = Matrix(4,6)
+    testM.values = [
+        [1,1,1,1,1,3],
+        [1,1,1,1,5,3],
+        [1,1,1,1,1,2],
+        [1,1,1,40,3,9],
+        ]
+    print()
+    print()
+    testM.giveFreeVars([2.0,3.0]).print()
