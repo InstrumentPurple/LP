@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.23alpha
+# Version 0.24alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -654,11 +654,10 @@ class Matrix:
             err_.undef = True
             return err_
 
-
         rnk = self.rank()
         reduced = self.niceRowReduce()
         #do the nullspace
-        total = Vec(self.rows)
+        total = reduced.toColVecAt(reduced.cols-1)
         for (col,v) in zip(range(rnk,rnk+len(freeVars)),freeVars):
                 calced = reduced.toColVecAt(col).scale(v)
                 total = total.add(calced)
