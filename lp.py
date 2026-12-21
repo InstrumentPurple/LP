@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.22alpha
+# Version 0.23alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -640,8 +640,21 @@ class Matrix:
         
         return factor * workDets.det2()
 
+    #assumes it's augmented
+    def countFree(self) -> int:
+            excludeB = 1
+            rnk = self.rank()
+            return self.cols - rnk - excludeB
 
+
+    #assumes it's augmented
     def giveFreeVars(self, freeVars: list[float]) -> Vec:
+        if self.countFree() != len(freeVars):
+            err_ = Vec(1)
+            err_.undef = True
+            return err_
+
+
         rnk = self.rank()
         reduced = self.niceRowReduce()
         #do the nullspace
@@ -1153,13 +1166,25 @@ if __name__=="__main__":
     print(A.cosBetween(B))
 
 
-    testM = Matrix(4,6)
-    testM.values = [
-        [1,1,1,1,1,3],
-        [1,1,1,1,5,3],
-        [1,1,1,1,1,2],
-        [1,1,1,40,3,9],
-        ]
+    # Na,H,C,O
+    sodmBiCarb = Vec(4)
+    sodmBiCarb.vals = [1.0,1.0,1.0,3.0]
+
+    citric = Vec(4)
+    citric.vals = [0.0,8.0,6.0,7.0]
+
+    sodmCitrate = Vec(4)
+    sodmCitrate.vals=[3.0,5.0,6.0,7.0]
+
+    water = Vec(4)
+    water.vals=[0.0,2.0,0.0,1.0]
+
+    carbonDi = Vec(4)
+    carbonDi.vals = [0.0,0.0,1.0,2.0]
+
+    zero = Vec(4)
+
     print()
-    print()
-    testM.giveFreeVars([2.0,3.0]).print()
+    togetherAndMoveSide2 = convertColVecsToMatrix(sodmBiCarb,citric,sodmCitrate.scale(-1.0),water.scale(-1.0),carbonDi.scale(-1.0),zero)
+
+    print(togetherAndMoveSide2.countFree())
