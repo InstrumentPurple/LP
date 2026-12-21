@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.24alpha
+# Version 0.25alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -181,7 +181,14 @@ class Vec:
         return ontoV.scale(self.getComponent(ontoV))
 
     def cosBetween(self, other: "Vec") -> float:
-        return self.dotp(other)/(self.length() * other.length())
+
+        lself = self.length()
+        lother = other.length()
+
+        if withinError(lself,0.0,DEFAULT_ERROR_MARGIN) == 0.0 or withinError(lother,0.0,DEFAULT_ERROR_MARGIN) == 0.0:
+            return 0.0
+
+        return self.dotp(other)/( lself * lother)
 
 
 
@@ -204,6 +211,14 @@ class LocatedVec:
     def eq(self, rhs: "LocatedVec") -> bool:
         return self.B.subt(self.A).eq(rhs.B.subt(rhs.A))
 
+
+class paramLine:
+    def __init__(self, startPoint: Vec, OtherPoint: Vec):
+        self.A = OtherPoint.subt(startPoint)
+        self.startPoint = startPoint
+
+    def eval(self, atT: float) -> Vec:
+        return self.A.scale(atT).add(self.startPoint)
 
 
 class Matrix:
@@ -232,6 +247,8 @@ class Matrix:
     def plop(self, rowNum: int, colNum: int, toAbsorb: "Matrix"):
         for i in range(0, toAbsorb.rows):
             for j in range(0, toAbsorb.cols):
+                if rowNum + i >= len(self.values) or colNum+j >= self.cols or i >= toAbsorb.rows or j >= toAbsorb.cols:
+                    continue
                 self.values[rowNum + i][colNum + j] = toAbsorb.values[i][j]
 
     def transpose(self) -> "Matrix":
@@ -1187,3 +1204,11 @@ if __name__=="__main__":
     togetherAndMoveSide2 = convertColVecsToMatrix(sodmBiCarb,citric,sodmCitrate.scale(-1.0),water.scale(-1.0),carbonDi.scale(-1.0),zero)
 
     print(togetherAndMoveSide2.countFree())
+
+    print()
+    P = Vec(3)
+    P.vals=[1.0,-3.0,4.0]
+    Q = Vec(3)
+    Q.vals=[5.0,1.0,-2.0]
+    para = paramLine(P,Q)
+    para.eval(1.0/3.0).print()
