@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.25alpha
+# Version 0.26alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -30,12 +30,11 @@
 DEFAULT_ERROR_MARGIN=0.00000000001
 
 from math import sqrt
-from math import trunc
 import sympy
 from sympy import S
 import re
 import copy
-
+from fractions import Fraction
 
 
 def withinError(subj: float, perfect:float, delta:float) -> float:
@@ -262,18 +261,55 @@ class Matrix:
         if self.undef:
             print("undefined")
 
-        maximum = 0
+        maximumLenOfNum = 0
         for r in range(0,self.rows):
             for c in range(0,self.cols):
-                if len(str(self.smartChop(r,c))) > maximum:
-                    maximum = len(str(self.smartChop(r,c)))
+                if len(str(self.smartChop(r,c))) > maximumLenOfNum:
+                    maximumLenOfNum = len(str(self.smartChop(r,c)))
 
         for r in range(0,self.rows):
             for c in range(0,self.cols):
                 leng = len(str(self.smartChop(r,c)))
-                delta = maximum - leng
+                delta = maximumLenOfNum - leng
                 print(" " * delta, end="")
                 print(str(self.smartChop(r,c)) + " ", end="")
+            print()
+
+    def ratTuple(self, r:int, c:int) -> tuple[str, str]:
+        toPrep = self.smartChop(r,c)
+        rat = Fraction(toPrep).limit_denominator()
+        return (str(rat.numerator), str(rat.denominator))
+
+
+    def printAsRat(self):
+        if self.undef:
+            print("undefined")
+        divSymbLen = len("/")
+        maximumLenOfNum = 0
+        for r in range(0,self.rows):
+            for c in range(0,self.cols):
+                nVal, dVal = self.ratTuple(r,c)
+                if len(nVal) > maximumLenOfNum or (len(nVal + dVal) + divSymbLen) > maximumLenOfNum:    
+                    if int(dVal)==1 and len(nVal) > maximumLenOfNum and not((len(nVal + dVal) + divSymbLen) > maximumLenOfNum):
+                        maximumLenOfNum = len(nVal)
+                    else:
+                        maximumLenOfNum = (len(nVal + dVal) + divSymbLen)
+
+        for r in range(0,self.rows):
+            for c in range(0,self.cols):
+                nVal, dVal = self.ratTuple(r,c)
+                leng=0
+                if int(dVal)==1:
+                    leng = len(nVal)
+                else:
+                    leng = len(nVal + dVal) + divSymbLen
+                delta = maximumLenOfNum - leng
+                
+                print(" " * delta, end="")
+                if int(dVal)==1:
+                    print(str(nVal) + " ", end="")
+                else:
+                    print(str(nVal) + "/" + str(dVal) + " ", end="")
             print()
 
     def mul(self, rhs: "Matrix") -> "Matrix":
@@ -686,7 +722,12 @@ class Matrix:
             me.setPlaceVecCol(col,reduced.toColVecAt(col))
 
         me.setPlaceVecCol(rnk,total.scale(-1.0))
-        return me.findx()
+        solus = me.findx()
+        for item in freeVars:
+            solus.vals.append(item)
+        solus.resetDimension()
+
+        return solus
 
 
 
@@ -1170,7 +1211,7 @@ if __name__=="__main__":
     B3.vals=[-1.0,1.0,1.0]
     print()
     A3.projOnto(B3).print()
-
+    A3.projOnto(B3).toColMatrix().printAsRat()
     #problem 5
 
     print()
@@ -1204,7 +1245,8 @@ if __name__=="__main__":
     togetherAndMoveSide2 = convertColVecsToMatrix(sodmBiCarb,citric,sodmCitrate.scale(-1.0),water.scale(-1.0),carbonDi.scale(-1.0),zero)
 
     print(togetherAndMoveSide2.countFree())
-
+    togetherAndMoveSide2.printAsRat()
+    
     print()
     P = Vec(3)
     P.vals=[1.0,-3.0,4.0]
@@ -1212,3 +1254,6 @@ if __name__=="__main__":
     Q.vals=[5.0,1.0,-2.0]
     para = paramLine(P,Q)
     para.eval(1.0/3.0).print()
+
+    print("para at 1/3 results as reduced fractions")
+    para.eval(1.0/3.0).toColMatrix().printAsRat()
