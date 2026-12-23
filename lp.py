@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Version 0.26alpha
+# Version 0.27alpha
 # June 23, 2026
 # must run: python -m pip install sympy
 # No AI used here
@@ -438,6 +438,7 @@ class Matrix:
     def rowReduce(self) -> "Matrix":
         workingMat = copy.deepcopy(self)
 
+        skipZeroCol = {}
         # ensure non zeros in pivot entries
         found = False
         for pivot in range(0,min([workingMat.rows, workingMat.cols])):
@@ -458,11 +459,12 @@ class Matrix:
                             break
                         j -= 1
                     if not found: # entire column is zero
-                        workingMat.undef=True
-                        return workingMat
+                        skipZeroCol[pivot]=True
                 found=False
 
         for pivot in range(0,min([workingMat.rows, workingMat.cols])):
+            if pivot in skipZeroCol:
+                continue
             pivotVal = workingMat.values[pivot][pivot]
             if withinError(pivotVal,0.0,DEFAULT_ERROR_MARGIN) == 0.0:
                 continue
@@ -471,6 +473,8 @@ class Matrix:
                 workingMat.scaleSubtractRows(workingMat.values[spot][pivot],pivot, spot)
 
         for pivot in range(1,min([workingMat.rows, workingMat.cols])):
+            if pivot in skipZeroCol:
+                continue
             i = pivot -1
             while i >= 0:
                 workingMat.scaleSubtractRows(workingMat.values[i][pivot],pivot,i)
@@ -492,15 +496,18 @@ class Matrix:
         #got.print()
         return got.toColVecAt(got.cols-1)
 
-    def rank(self) -> int:
-        workingMat = self.niceRowReduce()
+    def countLeadingOnes(self):
         count = 0
-        for i in range(0,workingMat.rows):
-            for j in range(0,workingMat.cols):
-                if withinError(workingMat.values[i][j],1.0,DEFAULT_ERROR_MARGIN) == 1.0:
+        for i in range(0,self.rows):
+            for j in range(0,self.cols):
+                if withinError(self.values[i][j],1.0,DEFAULT_ERROR_MARGIN) == 1.0:
                     count += 1
                     break
         return count
+
+    def rank(self) -> int:
+        workingMat = self.niceRowReduce()
+        return workingMat.countLeadingOnes()
 
     def scale(self, scalar: float) -> "Matrix":
         dest = copy.deepcopy(self)
@@ -730,7 +737,6 @@ class Matrix:
         return solus
 
 
-
 def pointBetween(a: Vec, b: Vec, lamb: float) -> Vec:
     dest=Vec(a.dimen)
     if lamb >= 0.0 and lamb <= 1.0:
@@ -888,6 +894,52 @@ def AffineComb(*points: Vec) -> Vec:
 
     return destVec
 
+
+def AffineCombUseFree(points: list[Vec], freeVars: list[float]) -> Vec:
+    destMat = Matrix(len(points[0].vals),len(points)-1)
+
+    track=0
+    if len(points)+1 == len(points[0].vals):
+            for point in points:
+                destMat.setPlaceVecCol(track, point)
+            solus = destMat.findx()
+            if sumsToOne(solus.vals):
+                return solus
+            else:
+                tmp=Vec(len(points[0].vals))
+                tmp.undef=True
+                return tmp
+
+
+    # place translated vectors V_2 through V_N into a matrix
+    track=1
+    thinking = []
+    while track < len(points):
+        thinking.append(points[track].subt(points[0]))
+        track += 1
+    destMat2 = convertColVecsToMatrix(*thinking)
+
+    solus = destMat2.giveFreeVars(freeVars)
+    print("0000000000000000000000000000000")
+    # fill in the last coeffient for V_1
+    c_1=0.0
+    for c_k in solus.vals:
+        c_1 -= c_k
+    c_1 += 1
+
+    #pour the solutions and c_1 into the same vector
+    destVec = Vec(len(solus.vals)+1)
+    destVec.vals[0] = c_1
+
+    track=1
+    while track < len(destVec.vals):
+        destVec.vals[track]= solus.vals[track-1]
+        track += 1
+
+    return destVec
+
+
+
 def sumsToOne(coeffs: list[float]) -> bool:
     total = 0.0
     for ce in coeffs:
@@ -1017,8 +1069,11 @@ if __name__=="__main__":
     V[1].vals = [0.0,4.0,-2.0]
     V[2].vals = [4.0,-2.0,6.0]
     V[3].vals = [17.0,1.0,5.0]
+
     aff=AffineComb(*V)
     print(aff.vals)
+    print()
+
 
     print("check affine")
     g=Matrix(3,4)
@@ -1257,3 +1312,8 @@ if __name__=="__main__":
 
     print("para at 1/3 results as reduced fractions")
     para.eval(1.0/3.0).toColMatrix().printAsRat()
+    print()
+
+    testZeroCol = Matrix(2,3)
+    testZeroCol.values = [[0,1,2],[0,2,9]]
+    testZeroCol.niceRowReduce().print()
